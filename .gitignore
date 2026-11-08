@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.toc
+
+# the tool's own default output folder (root only - example/out/ is committed)
+/build/
+/out/
+
+# intermediate build artefacts in the committed example (regenerated every build)
+/example/out/book.tex
+/example/out/header.tex
+/example/out/manuscript.md
