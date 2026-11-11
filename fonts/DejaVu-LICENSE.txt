@@ -1,0 +1,13 @@
+DejaVu Serif — licence
+======================
+
+This is a pointer, not the licence text. The DejaVu fonts are free software,
+released under the Bitstream Vera Fonts Copyright (a permissive licence that
+allows redistribution and embedding), with additional DejaVu-specific terms.
+
+Full text: https://dejavu-fonts.github.io/License.html
+Upstream:  https://dejavu-fonts.github.io/
+
+Why it is here: some characters are neither emoji nor CJK — a heart (U+2661) is
+the one that first broke a build. DejaVu Serif is the last-resort fallback for
+those; nothing else in a book uses this font.

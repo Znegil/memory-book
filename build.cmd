@@ -49,6 +49,7 @@ python "%HERE%build_book.py" ^
   --drop-trailing-metadata "Tags:" ^
   --font "%FONT%" ^
   --emoji-font "NotoEmoji.ttf[Path={%FONTS%fonts/}]" ^
+  --symbol-font "DejaVuSerif.ttf[Path={%FONTS%fonts/}]" ^
   --emoji keep ^
   --miktex-auto-install %*
 echo.

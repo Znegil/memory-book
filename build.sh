@@ -28,6 +28,7 @@ python3 "$HERE/build_book.py" \
   --drop-trailing-metadata "Tags:" \
   --font "$FONT" \
   --emoji-font "NotoEmoji.ttf[Path=$HERE/fonts/]" \
+  --symbol-font "DejaVuSerif.ttf[Path=$HERE/fonts/]" \
   --emoji keep \
   "$@"
 

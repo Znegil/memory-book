@@ -10,6 +10,7 @@ inside it, so the book text is never duplicated into the size-limited repo.
 Output names:  YYYY-MM-DD.md   (the Monday that starts the week)
                _part-NN.md     (a monthly essence, NN = 01..12)
                _foreword.md    (only if --foreword is given)
+               _opening.md     (only if --opening is given)
 """
 from __future__ import annotations
 
@@ -59,7 +60,11 @@ def check(weeks):
         if iso in seen:
             problems.append(f"two files for {iso[0]}-W{iso[1]:02d}: {seen[iso].name} and {p.name}")
         seen[iso] = p
-        if d.isoweekday() != 1:
+        # A week normally starts on a Monday. The one legitimate exception is the single
+        # file that opens an ISO year mid-week (the year's first partial week, e.g. the
+        # Thursday of Jan 1): it is the only file for that ISO week and cannot collide.
+        opening_partial = iso[1] == 1 and d.day <= 7 and 1 <= d.month <= 1
+        if d.isoweekday() != 1 and not opening_partial:
             problems.append(f"{p.name}: not a Monday (belongs to {iso[0]}-W{iso[1]:02d})")
     gaps = []
     if seen:
@@ -78,6 +83,8 @@ def main():
     ap.add_argument("--out", required=True, help="staging folder - must be OUTSIDE the repository")
     ap.add_argument("--year", type=int, help="only weeks/essences of this ISO year")
     ap.add_argument("--foreword", help="a foreword file to copy in as _foreword.md")
+    ap.add_argument("--opening",
+                    help="an overview / year-in-review piece to copy in as _opening.md")
     ap.add_argument("--clean", action="store_true", help="empty the staging folder first")
     ap.add_argument("--dry-run", action="store_true", help="report only, write nothing")
     ap.add_argument("--force", action="store_true", help="carry on even if a week has two files")
@@ -122,8 +129,10 @@ def main():
         print("\nNothing to stage.")
         sys.exit(1)
 
+    extra = "".join(" + " + n for n, f in (("_foreword.md", args.foreword),
+                                                   ("_opening.md", args.opening)) if f)
     if args.dry_run:
-        print(f"\nwould write {len(plan)} files" + (" + _foreword.md" if args.foreword else ""))
+        print(f"\nwould write {len(plan)} files" + extra)
         return
     if args.clean and out.exists():
         shutil.rmtree(out)
@@ -135,7 +144,12 @@ def main():
         if not fw.is_file():
             sys.exit(f"foreword not found: {fw}")
         shutil.copy2(fw, out / "_foreword.md")
-    print(f"\nwrote {len(plan)} files" + (" + _foreword.md" if args.foreword else "") + f" to {out}")
+    if args.opening:
+        op = Path(args.opening)
+        if not op.is_file():
+            sys.exit(f"opening not found: {op}")
+        shutil.copy2(op, out / "_opening.md")
+    print(f"\nwrote {len(plan)} files" + extra + f" to {out}")
     print("next: copy this folder to the build machine and run build_book.py --format wissenschaft")
 
 

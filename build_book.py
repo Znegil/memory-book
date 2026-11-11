@@ -36,6 +36,8 @@ Monthly part    _part-MM.md or _part-YYYY-MM.md. A chapter opener placed before 
                 else the month name. MM is the calendar month (01-12). Without YYYY the
                 year is taken from --year or from the weeks in the folder.
 Foreword        _foreword.md      Afterword   _afterword.md
+Opening         _opening.md       (a year-in-review piece: after the foreword, before the
+                                  first month. Heading = its own title: front matter.)
 (German names _vorwort/_nachwort and keys jahr/kw/titel/datum are accepted as well.)
 Any other file starting with "_" is NOT included and is named in the report.
 """
@@ -76,6 +78,7 @@ FONT_CANDIDATES = ["Libertinus Serif", "Noto Serif", "Cambria", "Times New Roman
 LANGS = {
     "en": dict(
         babel="en-US", week="Week", foreword="Foreword", afterword="Afterword",
+        opening="The Year in Review",
         imprint="Private print. Not available in bookstores.",
         months=["January", "February", "March", "April", "May", "June", "July", "August",
                 "September", "October", "November", "December"],
@@ -83,6 +86,7 @@ LANGS = {
                      "Nov", "Dec"]),
     "de": dict(
         babel="de-DE", week="KW", foreword="Vorwort", afterword="Nachwort",
+        opening="Das Jahr im Rückblick",
         imprint="Privatdruck. Nicht im Handel erhältlich.",
         months=["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
                 "September", "Oktober", "November", "Dezember"],
@@ -92,7 +96,8 @@ LANGS = {
 FINAL_STATES = {"final", "done", "complete", "completed", "finished", "revised", "reviewed",
                 "fertig", "abgeschlossen", "ueberarbeitet", "überarbeitet"}
 SPECIAL_NAMES = {"_foreword": "foreword", "_afterword": "afterword",
-                 "_vorwort": "foreword", "_nachwort": "afterword"}
+                 "_vorwort": "foreword", "_nachwort": "afterword",
+                 "_opening": "opening", "_overview": "opening"}
 PART_RE = re.compile(r"^_part[-_ ]?(?:(?P<y>\d{4})[-_])?(?P<m>\d{1,2})(?!\d)", re.I)
 NBSP = "\u00a0"
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -560,6 +565,17 @@ def build_manuscript(weeks, parts, special, args, multi_year, colophon):
         P.append(f"# {lang['foreword']}\n\n" + shift_headings(special["foreword"]["body"]) + "\n")
         P.append(raw(r"\clearpage"))
 
+    # The opening piece (a year in review, an overview essay) sits after the foreword and
+    # before the first month. Its heading comes from the file's own title: front matter, so the
+    # slot stays language- and purpose-neutral; the language table only supplies a fallback.
+    if "opening" in special:
+        head = (special["opening"]["meta"].get("title") or special["opening"]["meta"].get("titel")
+                or lang["opening"])
+        head = re.sub(r"[*`]", "", head)
+        P.append("# " + md_escape(head) + "\n\n"
+                 + shift_headings(special["opening"]["body"]) + "\n")
+        P.append(raw(r"\clearpage"))
+
     # One ordered list: a month's part (0) comes right before that month's weeks (1).
     seq = []
     for (y, w), e in weeks.items():
@@ -779,7 +795,8 @@ def probe_family(out: Path, spec: str, fam: str, chars, xe, main_font: str):
     return {c for c in chars if c not in missing}, "ok"
 
 
-def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_spec, cjk_spec):
+def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_spec, cjk_spec,
+                         symbol_spec=None):
     notes = []
     covered_emoji, covered_cjk = set(), set()
     if emoji_spec:
@@ -792,8 +809,14 @@ def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_sp
         if st != "ok":
             notes.append("The CJK fallback font could not be used (" + st + "): " + str(cjk_spec))
             cjk_spec = None
+    covered_sym = set()
+    if symbol_spec:
+        covered_sym, st = probe_family(out, symbol_spec, "symfont", chars, xe, main_font)
+        if st != "ok":
+            notes.append("The symbol fallback font could not be used (" + st + "): " + str(symbol_spec))
+            symbol_spec = None
     shutil.rmtree(out / "_fontprobe_fb", ignore_errors=True)
-    if not (emoji_spec or cjk_spec):
+    if not (emoji_spec or cjk_spec or symbol_spec):
         return "", set(), notes
     head = ["", "% --- fallback fonts: characters the main font cannot print ---",
             "\\usepackage{newunicodechar}"]
@@ -805,6 +828,10 @@ def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_sp
         cn, co = split_spec(cjk_spec)
         head += ["\\newfontfamily\\cjkfont{" + cn + "}" + co,
                  "\\newcommand{\\cjn}[1]{{\\cjkfont\\char\"#1\\relax}}"]
+    if symbol_spec:
+        sn, so = split_spec(symbol_spec)
+        head += ["\\newfontfamily\\symfont{" + sn + "}" + so,
+                 "\\newcommand{\\symf}[1]{{\\symfont\\char\"#1\\relax}}"]
     lines, unprintable = [], set()
     for c in sorted(chars, key=ord):
         cp = ord(c)
@@ -813,11 +840,15 @@ def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_sp
         if is_picto(c):
             if c in covered_emoji:
                 lines.append("\\newunicodechar{" + c + "}{\\emj{" + format(cp, "04X") + "}}")
+            elif c in covered_sym:
+                lines.append("\\newunicodechar{" + c + "}{\\symf{" + format(cp, "04X") + "}}")
             elif c in main_missing:
                 unprintable.add(c)
         elif is_cjk(c):
             if c in covered_cjk:
                 lines.append("\\newunicodechar{" + c + "}{\\cjn{" + format(cp, "04X") + "}}")
+            elif c in covered_sym:
+                lines.append("\\newunicodechar{" + c + "}{\\symf{" + format(cp, "04X") + "}}")
             elif c in main_missing:
                 unprintable.add(c)
         elif c in main_missing:
@@ -825,6 +856,8 @@ def build_fallback_block(out: Path, xe, chars, main_font, main_missing, emoji_sp
                 lines.append("\\newunicodechar{" + c + "}{\\emj{" + format(cp, "04X") + "}}")
             elif c in covered_cjk:
                 lines.append("\\newunicodechar{" + c + "}{\\cjn{" + format(cp, "04X") + "}}")
+            elif c in covered_sym:
+                lines.append("\\newunicodechar{" + c + "}{\\symf{" + format(cp, "04X") + "}}")
             else:
                 unprintable.add(c)
         elif cp in MONO_GAP:
@@ -1129,6 +1162,9 @@ def main():
                     "complete fontspec spec, e.g. 'NotoEmoji.ttf[Path=C:/fonts]' (default: none)")
     ap.add_argument("--cjk-font", help="fallback font for Chinese/Japanese/Korean characters, "
                     "e.g. 'SimSun' (default: none)")
+    ap.add_argument("--symbol-font", help="last-resort fallback font for symbols that are "
+                    "neither emoji nor CJK, given as a complete fontspec spec, "
+                    "e.g. 'DejaVuSerif.ttf[Path=C:/fonts]' (default: none)")
     ap.add_argument("--fontsize", type=int, choices=[10, 11, 12],
                     help="base size in pt (default 10)")
     ap.add_argument("--font-scale", type=float, default=1.0,
@@ -1334,12 +1370,13 @@ def main():
                               "Install one of them (on MiKTeX: package 'libertinus-fonts') or "
                               "name a font with --font.")
         else:
-            if font_info["missing"] and not (args.emoji_font or args.cjk_font):
+            if font_info["missing"] and not (args.emoji_font or args.cjk_font or args.symbol_font):
                 warnings.append(f"No installed font has every character in the book; {font} comes "
                                 "closest. Missing: " + ", ".join(f"{c} ({uplus(c)})"
                                                                  for c in sorted(font_info["missing"])))
             fb, unprintable, fb_notes = build_fallback_block(
-                out, xe, chars, font, font_info["missing"], args.emoji_font, args.cjk_font)
+                out, xe, chars, font, font_info["missing"], args.emoji_font, args.cjk_font,
+                args.symbol_font)
             for n in fb_notes:
                 warnings.append(n)
             if unprintable:
@@ -1506,10 +1543,11 @@ def make_report(args, fmt, keys, weeks, parts, special, words, font, font_info, 
     L += ["", "## Symbols that were replaced or removed", ""]
     if args.emoji == "keep":
         L.append("Symbol replacement was switched off (--emoji keep); nothing was changed.")
-    if args.emoji_font or args.cjk_font:
+    if args.emoji_font or args.cjk_font or args.symbol_font:
         L.append("Fallback fonts: " + "; ".join(
             [t for t in ["emoji = " + args.emoji_font if args.emoji_font else "",
-                         "cjk = " + args.cjk_font if args.cjk_font else ""] if t]) + ".")
+                         "cjk = " + args.cjk_font if args.cjk_font else "",
+                         "symbol = " + args.symbol_font if args.symbol_font else ""] if t]) + ".")
     elif not stats.rows and not stats.invisible:
         L.append("No emoji-like symbols were found. Nothing was changed.")
     else:

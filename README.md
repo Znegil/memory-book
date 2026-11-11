@@ -35,7 +35,7 @@ square, a long file name in running text runs into the margin. So the tool is bu
 proving what it did, and around two jobs that are tedious by hand:
 
 * **Font coverage, per character.** It probes the main font with every character actually used
-  in the book, then falls back to a second font for anything missing (emoji, CJK), and names in
+  in the book, then falls back to other fonts for anything missing (emoji, CJK, symbols), and
   the report which character came from which font. The build is only clean when *zero* characters
   are missing — checked in the LaTeX log, not assumed.
 * **Break opportunities in long tokens.** Long identifiers, file names and paths in prose
@@ -75,6 +75,7 @@ python build_book.py --src <STAGING FOLDER> --out <OUTPUT FOLDER> \
     --year 2026 --title "My Book" --author "Me" \
     --drop-leading-h1 --drop-trailing-metadata "Tags:" \
     --font "Libertinus Serif" --emoji-font "NotoEmoji.ttf[Path=./fonts/]" --emoji keep
+    --symbol-font "DejaVuSerif.ttf[Path=./fonts/]"
 ```
 
 `python build_book.py --help` is the full documentation — every option is described there.
@@ -86,7 +87,7 @@ Three folders, deliberately separated:
 | | |
 |---|---|
 | **your text** | wherever you keep it — the tool never writes to it |
-| **staging** (`--src`) | a flat folder of final files only, named so the order is clear: `2026-04-06.md`, `_part-04.md`, `_foreword.md` |
+| **staging** (`--src`) | a flat folder of final files only, named so the order is clear: `2026-04-06.md`, `_part-04.md`, `_foreword.md`, `_opening.md` |
 | **output** (`--out`) | `book.pdf`, the report, the manifest, and the intermediate LaTeX |
 
 `stage.py` helps with the middle step if your journal already lives in a memory repository:
@@ -122,6 +123,10 @@ Everything in it is fiction.
   the safer behaviour if you never noticed they were there.
 * **Chinese/Japanese/Korean:** opt in with `--cjk-font "Noto Serif CJK SC"` (also OFL). No CJK
   font is shipped here — they are tens of megabytes.
+* **Symbols that are neither emoji nor CJK:** a heart (♡), a star, a musical note. These are
+  not emoji, so an emoji font will not cover them, and without a font of their own the build
+  stops and names the character. `fonts/DejaVuSerif.ttf` (**Bitstream Vera**, license
+  included) is the last-resort fallback for those — pass it with `--symbol-font`.
 
 ## Honest limits
 
@@ -152,4 +157,5 @@ see the PDF.
 ## License
 
 MIT — see `LICENSE`. The bundled emoji font is under the SIL Open Font License
-(`fonts/OFL-NotoEmoji.txt`).
+(`fonts/OFL-NotoEmoji.txt`). The bundled symbol font, DejaVu Serif, is under the Bitstream
+Vera licence (`fonts/DejaVu-LICENSE.txt`).

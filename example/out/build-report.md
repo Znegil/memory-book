@@ -8,21 +8,22 @@
 - Monthly parts (chapter openers): **2** - April 2026, May 2026
 - Foreword: no, afterword: no, colophon page: no
 - Words in the book text: 1,612
-- Pages: **10** (epubli hardcover: 36 to 980)
+- Pages: **12** (epubli hardcover: 36 to 980)
 - Format: wissenschaft 17 x 24 cm; PDF page 176 x 246 mm (includes 3 mm bleed on every side); book language en
 - Font: **Libertinus Serif** (chosen by you (--font))
 - Page size of the finished PDF: 176.0 x 246.0 mm (pdfinfo)
 
 ## Problems to fix before printing
-- The book has only 10 pages; epubli hardcover needs at least 36.
+- The book has only 12 pages; epubli hardcover needs at least 36.
 
 ## Things to be aware of
-- None.
+- The source folder is inside a Git repository (C:\Book-project\memory-book-public). It should be a staging copy that holds only the final files, not a live memory folder.
+- The output folder is inside a Git repository (C:\Book-project\memory-book-public). manuscript.md and the PDF would end up in version control - use an --out folder outside it.
 
 ## Symbols that were replaced or removed
 
 Symbol replacement was switched off (--emoji keep); nothing was changed.
-Fallback fonts: emoji = NotoEmoji.ttf[Path=C:/memory-book/fonts/].
+Fallback fonts: emoji = NotoEmoji.ttf[Path=C:/Book-project/memory-book-public/fonts/]; symbol = DejaVuSerif.ttf[Path=C:/Book-project/memory-book-public/fonts/].
 
 Trailing line starting with 'Tags:' removed from 7 file(s).
 
@@ -36,7 +37,7 @@ None are marked as reconstructed.
 
 ## Where the files are
 
-- Output folder: `C:\memory-book\example\out`
+- Output folder: `C:\Book-project\memory-book-public\example\out`
 - `build-report.md` and `manifest.json`: small; these two belong in the memory repository.
 - `manuscript.md` and `weekly-journal_wissenschaft_2026.pdf`: the full book text. Keep them OUTSIDE the repository.
 
@@ -44,4 +45,4 @@ None are marked as reconstructed.
 
 Each font was tried with a one-page test containing every special character of this book (regular, bold, italic):
 
-- Libertinus Serif: missing 1 character(s)
+- Libertinus Serif: missing 2 character(s)
